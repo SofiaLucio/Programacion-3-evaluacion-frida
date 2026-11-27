@@ -15,7 +15,7 @@ API REST desarrollada con C# y ASP.NET Core para consultar y administrar informa
 | Framework | ASP.NET Core Web API |
 | Versión de .NET | 10.0 |
 | Base de datos | MySQL 8.0.46 |
-| ORM | Entity Framework Core |
+| ORM | Entity Framework Core 9 |
 | Documentación | Swagger / OpenAPI |
 | Control de versiones | Git y GitHub |
 
@@ -23,24 +23,24 @@ API REST desarrollada con C# y ASP.NET Core para consultar y administrar informa
 
 Desarrollar un backend que permita consultar y administrar la información de un inventario mediante una API REST, utilizando Entity Framework Core para el acceso a datos y LINQ para realizar consultas, filtros, ordenamientos y operaciones sobre la información.
 
-El sistema tendrá como entidad principal los productos y utilizará categorías y proveedores como entidades relacionadas.
+El sistema tiene como entidad principal los productos y utiliza categorías y proveedores como entidades relacionadas.
 
 ## 2. Tecnologías utilizadas
 
 - **C#:** lenguaje de programación.
 - **.NET 10:** plataforma de desarrollo.
-- **ASP.NET Core Web API:** construcción de servicios REST.
-- **Entity Framework Core 9:** mapeo objeto-relacional.
-- **Pomelo.EntityFrameworkCore.MySql:** proveedor de MySQL para Entity Framework Core.
+- **ASP.NET Core Web API 10:** construcción de servicios REST.
+- **Entity Framework Core 9.0.23:** mapeo objeto-relacional.
+- **Pomelo.EntityFrameworkCore.MySql 9.0.0:** proveedor de MySQL.
 - **LINQ:** consultas y manipulación de datos.
 - **MySQL 8.0.46:** sistema de gestión de base de datos.
-- **Swagger / OpenAPI:** documentación y pruebas de endpoints.
+- **Swashbuckle.AspNetCore 10.3.1:** documentación y pruebas de endpoints.
 - **Git y GitHub:** control de versiones.
 - **Tailscale:** acceso privado al servidor remoto de base de datos.
 
 ## 3. Arquitectura y estructura del proyecto
 
-El proyecto utiliza una arquitectura basada en controladores y Entity Framework Core.
+El proyecto utiliza una arquitectura basada en controladores, modelos, DTOs y Entity Framework Core.
 
 ```text
 InventarioApi/
@@ -60,8 +60,19 @@ InventarioApi/
 │   └── proveedore.cs
 │
 ├── DTOs/
-│   └── (En desarrollo)
+│   ├── Categorias/
+│   │   └── CategoriaResponseDto.cs
+│   ├── Productos/
+│   │   ├── ProductoCreateDto.cs
+│   │   ├── ProductoResponseDto.cs
+│   │   └── ProductoUpdateDto.cs
+│   └── Proveedores/
+│       └── ProveedorResponseDto.cs
 │
+├── Models/
+|
+├── obj/
+|
 ├── Properties/
 │
 ├── Program.cs
@@ -70,21 +81,19 @@ InventarioApi/
 └── .gitignore
 ```
 
-*Nota: la estructura se actualizará conforme se implementen los controladores, DTOs y demás componentes.*
-
 ### Responsabilidades principales
 
 - **Controllers:** reciben las solicitudes HTTP y gestionan las respuestas de la API.
 - **Data:** contiene el contexto de Entity Framework Core y la configuración de acceso a datos.
 - **Models:** representa las entidades de la base de datos.
-- **DTOs:** permitirán definir los datos que recibe y devuelve la API.
+- **DTOs:** definen los datos que recibe y devuelve la API.
 - **Program.cs:** configura los servicios, la conexión a MySQL y Swagger.
 
 ## 4. Base de datos
 
 Se utiliza la base de datos existente `programacion_iii_inventario`, proporcionada para la evaluación.
 
-No se realizarán modificaciones a la estructura de la base de datos.
+No se realizan modificaciones a la estructura de la base de datos.
 
 ### Tablas utilizadas
 
@@ -131,13 +140,13 @@ No se realizarán modificaciones a la estructura de la base de datos.
 ### Clonar el repositorio
 
 ```bash
-git clone URL_DEL_REPOSITORIO
+git clone https://github.com/SofiaLucio/Programacion-3-evaluacion-frida.git
 ```
 
 Entrar al proyecto:
 
 ```bash
-cd programacion-3-evaluacion-frida/InventarioApi
+cd Programacion-3-evaluacion-frida/InventarioApi
 ```
 
 ### Restaurar dependencias
@@ -175,7 +184,13 @@ $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet run
 ```
 
-La dirección local de la aplicación se mostrará en la terminal.
+La dirección y el puerto de ejecución se muestran en la terminal.
+
+En el entorno local utilizado durante las pruebas:
+
+```text
+http://localhost:5122
+```
 
 ## 6. Documentación y pruebas con Swagger
 
@@ -184,18 +199,18 @@ Swagger se utiliza para documentar, ejecutar y comprobar los endpoints de la API
 Una vez iniciada la aplicación, acceder a:
 
 ```text
-http://localhost:5000/swagger
+http://localhost:5122/swagger
 ```
 
-La dirección y el puerto pueden variar según la configuración de ejecución.
+El puerto puede variar según la configuración de ejecución.
 
-### Endpoint implementado actualmente
+### Diagnóstico de conexión
 
 | Método | Endpoint | Descripción |
 |---|---|---|
 | GET | /api/Diagnostico/base-datos | Comprueba la conexión con MySQL. |
 
-### Ejemplo de respuesta
+Respuesta comprobada:
 
 ```json
 {
@@ -205,38 +220,83 @@ La dirección y el puerto pueden variar según la configuración de ejecución.
 }
 ```
 
-## 7. Endpoints funcionales por desarrollar
-
 ### Productos
 
 | Método | Endpoint | Funcionalidad |
 |---|---|---|
-| GET | /api/productos | Consultar productos con filtros y paginación. |
-| GET | /api/productos/{id} | Consultar producto por identificador. |
-| GET | /api/productos/stock-bajo | Consultar productos con bajo inventario. |
-| POST | /api/productos | Registrar un producto. |
-| PUT | /api/productos/{id} | Actualizar un producto. |
-| DELETE | /api/productos/{id} | Eliminar un producto. |
+| GET | /api/Productos | Consultar productos con filtros, ordenamiento y paginación. |
+| GET | /api/Productos/{id} | Consultar producto por identificador. |
+| GET | /api/Productos/stock-bajo | Consultar productos con bajo inventario. |
+| POST | /api/Productos | Registrar un producto. |
+| PUT | /api/Productos/{id} | Actualizar un producto. |
+| DELETE | /api/Productos/{id} | Eliminar un producto. |
 
 ### Categorías
 
 | Método | Endpoint | Funcionalidad |
 |---|---|---|
-| GET | /api/categorias | Consultar todas las categorías. |
-| GET | /api/categorias/{id} | Consultar categoría por identificador. |
+| GET | /api/Categorias | Consultar todas las categorías. |
+| GET | /api/Categorias/{id} | Consultar categoría por identificador. |
 
 ### Proveedores
 
 | Método | Endpoint | Funcionalidad |
 |---|---|---|
-| GET | /api/proveedores | Consultar todos los proveedores. |
-| GET | /api/proveedores/{id} | Consultar proveedor por identificador. |
+| GET | /api/Proveedores | Consultar todos los proveedores. |
+| GET | /api/Proveedores/{id} | Consultar proveedor por identificador. |
 
-*Estos endpoints representan el alcance solicitado en la evaluación; se documentarán como implementados una vez que estén desarrollados y probados.*
+## 7. Filtros, ordenamiento y paginación
 
-## 8. Reglas de negocio y validaciones
+El endpoint de consulta de productos permite utilizar los siguientes parámetros:
 
-El sistema deberá cumplir las siguientes reglas:
+| Parámetro | Descripción |
+|---|---|
+| nombre | Filtra por nombre del producto. |
+| categoriaId | Filtra por identificador de categoría. |
+| proveedorId | Filtra por identificador de proveedor. |
+| activo | Filtra productos activos o inactivos. |
+| precioMin | Establece el precio mínimo. |
+| precioMax | Establece el precio máximo. |
+| ordenarPor | Campo por el cual se ordenan los resultados. |
+| direccion | Dirección ascendente (`asc`) o descendente (`desc`). |
+| pagina | Número de página solicitada. |
+| registrosPorPagina | Cantidad de productos por página. |
+
+### Ejemplo de consulta combinada
+
+```http
+GET /api/Productos?categoriaId=8&activo=true&precioMin=200&precioMax=800&ordenarPor=precio&direccion=asc&pagina=1&registrosPorPagina=10
+```
+
+La respuesta incluye:
+
+- Página actual.
+- Registros por página.
+- Total de registros encontrados.
+- Total de páginas.
+- Lista de productos resultantes.
+
+## 8. Productos con bajo inventario
+
+El endpoint:
+
+```http
+GET /api/Productos/stock-bajo
+```
+
+Permite consultar los productos activos cuya existencia es menor o igual al stock mínimo establecido.
+
+La consulta utiliza LINQ mediante las condiciones:
+
+```csharp
+p.Activo == true && p.Existencia <= p.StockMinimo
+```
+
+La respuesta devuelve los productos que cumplen ambas condiciones, incluyendo la información de sus categorías y proveedores relacionados.
+
+## 9. Reglas de negocio y validaciones
+
+El sistema contempla las siguientes reglas:
 
 - El SKU será obligatorio y único.
 - El nombre y el precio serán obligatorios.
@@ -244,28 +304,73 @@ El sistema deberá cumplir las siguientes reglas:
 - La existencia y el stock mínimo no podrán ser negativos.
 - Todo producto deberá pertenecer a una categoría existente.
 - El proveedor será opcional, pero deberá existir cuando se proporcione.
-- Las categorías y los proveedores funcionarán como catálogos de consulta.
-- Las respuestas mostrarán los nombres de las categorías y proveedores relacionados.
-- Se implementarán filtros, ordenamiento y paginación.
-- Se utilizarán DTOs para recibir y devolver información.
-- Las consultas a la base de datos se realizarán de forma asíncrona.
+- Las categorías y los proveedores funcionan como catálogos de consulta.
+- Las respuestas muestran los nombres de las categorías y proveedores relacionados.
+- Se implementan filtros, ordenamiento y paginación.
+- Se utilizan DTOs para recibir y devolver información.
+- Las consultas a la base de datos se realizan de forma asíncrona.
 
-## 9. Consultas LINQ
+### Validaciones HTTP comprobadas
 
-Se utilizará LINQ para implementar operaciones de consulta y manipulación de información.
+| Situación | Código HTTP |
+|---|---|
+| Solicitud correcta | 200 OK |
+| Registro creado | 201 Created |
+| Registro no encontrado | 404 Not Found |
+| Datos o parámetros inválidos | 400 Bad Request |
+| SKU duplicado | 409 Conflict |
 
-Entre las operaciones previstas se encuentran:
+## 10. Consultas LINQ
+
+Se utiliza LINQ para implementar operaciones de consulta y manipulación de información.
+
+Entre las operaciones utilizadas se encuentran:
 
 - `Where`: aplicar filtros.
 - `Select`: proyectar información hacia DTOs.
 - `OrderBy` y `OrderByDescending`: ordenar resultados.
 - `FirstOrDefaultAsync`: buscar registros.
 - `AnyAsync`: comprobar existencia de registros.
+- `CountAsync`: contar registros.
 - `Skip` y `Take`: implementar paginación.
+- `ToListAsync`: ejecutar consultas y obtener resultados.
 
-Las consultas se ejecutarán mediante Entity Framework Core.
+Las consultas se ejecutan mediante Entity Framework Core.
 
-## 10. Plan de desarrollo
+## 11. Pruebas realizadas
+
+Se realizaron pruebas desde Swagger para comprobar el funcionamiento de los endpoints y las consultas.
+
+### Pruebas de consulta
+
+- Consulta general de productos.
+- Consulta de producto por identificador.
+- Filtro por nombre.
+- Filtro por categoría.
+- Filtro por proveedor.
+- Filtro por estado.
+- Filtro por precio mínimo y máximo.
+- Combinación de múltiples filtros.
+- Ordenamiento ascendente.
+- Ordenamiento descendente.
+- Paginación de resultados.
+- Combinación de filtros, ordenamiento y paginación.
+- Consulta de productos con bajo inventario.
+- Consulta de categorías y proveedores.
+- Diagnóstico de conexión con MySQL.
+
+### Pruebas de validaciones
+
+- Página igual a cero.
+- Cantidad de registros por página superior al límite permitido.
+- Precio mínimo negativo.
+- Rango de precios invertido.
+- Campo de ordenamiento no permitido.
+- Dirección de ordenamiento inválida.
+
+Las pruebas de parámetros inválidos devolvieron respuestas HTTP 400, mientras que las consultas correctas devolvieron HTTP 200.
+
+## 12. Plan de desarrollo
 
 | Etapa | Actividad | Estado |
 |---|---|---|
@@ -274,13 +379,13 @@ Las consultas se ejecutarán mediante Entity Framework Core.
 | 3 | Configurar Entity Framework Core y Database First. | Completada |
 | 4 | Generar entidades y DbContext. | Completada |
 | 5 | Configurar Swagger y diagnóstico de conexión. | Completada |
-| 6 | Implementar DTOs y consultas generales. | Pendiente |
-| 7 | Desarrollar CRUD de productos. | Pendiente |
-| 8 | Implementar catálogos de categorías y proveedores. | Pendiente |
-| 9 | Incorporar filtros, ordenamiento y paginación con LINQ. | Pendiente |
-| 10 | Realizar pruebas y documentar resultados. | Pendiente |
+| 6 | Implementar DTOs y consultas generales. | Completada |
+| 7 | Desarrollar CRUD de productos. | Completada |
+| 8 | Implementar consultas de categorías y proveedores. | Completada |
+| 9 | Incorporar filtros, ordenamiento y paginación con LINQ. | Completada |
+| 10 | Realizar pruebas y documentar resultados. | En revisión final |
 
-## 11. Decisiones técnicas y dificultades encontradas
+## 13. Decisiones técnicas y dificultades encontradas
 
 ### Conexión al servidor remoto
 
@@ -290,25 +395,39 @@ Se realizaron pruebas de conectividad y verificación del puerto MySQL antes de 
 
 ### Generación de entidades
 
-Se utilizó el enfoque Database First de Entity Framework Core para generar automáticamente las entidades y el contexto a partir de la estructura existente de MySQL.
+Se utilizó el enfoque Database First de Entity Framework Core para generar las entidades y el contexto a partir de la estructura existente de MySQL.
 
 ### Protección de credenciales
 
 Se implementó .NET User Secrets para evitar almacenar contraseñas y cadenas de conexión reales en el repositorio.
 
+### Consultas y filtros
+
+Durante el desarrollo se presentó un problema de traducción de consultas LINQ a SQL al filtrar después de proyectar los resultados a DTOs.
+
+Se corrigió realizando los filtros, el ordenamiento y la paginación directamente sobre las entidades de Entity Framework Core, dejando la proyección a DTO para el final de la consulta.
+
 ### Configuración de dependencias
 
 Se revisaron y actualizaron las dependencias de NuGet para mantener una configuración compatible con el proyecto y corregir advertencias de seguridad detectadas.
 
-## 12. Control de versiones
+## 14. Control de versiones
 
 El desarrollo se administra mediante Git y GitHub.
 
-Se utiliza una rama de trabajo para incorporar progresivamente las funcionalidades del proyecto, mediante commits descriptivos y Pull Requests.
+Repositorio:
 
-La versión final y ejecutable se integrará en la rama `main`.
+https://github.com/SofiaLucio/Programacion-3-evaluacion-frida
 
-## 13. Video explicativo y demostración
+Rama de trabajo:
+
+`feature/inventario-api`
+
+Se utilizan commits descriptivos para registrar los cambios realizados y mantener un historial del desarrollo.
+
+La versión final se integrará en la rama `main` mediante Pull Request.
+
+## 15. Video explicativo y demostración
 
 **Enlace al video:** 
 
@@ -321,10 +440,11 @@ El video incluirá:
 - Funcionamiento de los controladores y DTOs.
 - Demostración de los endpoints desde Swagger.
 - Explicación de consultas LINQ.
+- Pruebas de filtros, ordenamiento y paginación.
 - Pruebas de validaciones y respuestas HTTP.
 - Configuración segura de la conexión a MySQL.
 
-## 14. Uso de herramientas de inteligencia artificial
+## 16. Uso de herramientas de inteligencia artificial
 
 Se utilizó ChatGPT como herramienta de apoyo durante el desarrollo para resolver dudas técnicas, analizar errores, revisar configuraciones y apoyar la documentación.
 
