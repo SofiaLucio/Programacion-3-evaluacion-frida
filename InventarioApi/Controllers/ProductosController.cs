@@ -18,11 +18,196 @@ public class ProductosController : ControllerBase
         _context = context;
     }
 
+ 
     // GET: api/productos
+    // Filtros, ordenamiento y paginación mediante LINQ
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ProductoResponseDto>>> ObtenerProductos()
+    public async Task<IActionResult> ObtenerProductos(
+        [FromQuery] string? nombre,
+        [FromQuery] uint? categoriaId,
+        [FromQuery] uint? proveedorId,
+        [FromQuery] bool? activo,
+        [FromQuery] decimal? precioMin,
+        [FromQuery] decimal? precioMax,
+        [FromQuery] string ordenarPor = "id",
+        [FromQuery] string direccion = "asc",
+        [FromQuery] int pagina = 1,
+        [FromQuery] int registrosPorPagina = 10)
     {
-        var productos = await ConsultarProductos().ToListAsync();
+        // Validar paginación
+        if (pagina < 1 || registrosPorPagina < 1 ||
+            registrosPorPagina > 100)
+        {
+            return BadRequest(new
+            {
+                mensaje = "La página debe ser mayor a 0 y los registros por página deben estar entre 1 y 100."
+            });
+        }
+
+        // Validar precios
+        if (precioMin < 0 || precioMax < 0 ||
+            (precioMin.HasValue && precioMax.HasValue &&
+             precioMin.Value > precioMax.Value))
+        {
+            return BadRequest(new
+            {
+                mensaje = "El rango de precios indicado no es válido."
+            });
+        }
+
+        // IMPORTANTE:
+        // Trabajamos directamente con las entidades de MySQL.
+        // No proyectamos a DTO hasta después de filtrar y paginar.
+        var consulta = _context.productos.AsNoTracking();
+
+        // Filtro por nombre
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            consulta = consulta.Where(p =>
+                p.nombre.Contains(nombre.Trim()));
+        }
+
+        // Filtro por categoría
+        if (categoriaId.HasValue)
+        {
+            consulta = consulta.Where(p =>
+                p.categoria_id == categoriaId.Value);
+        }
+
+        // Filtro por proveedor
+        if (proveedorId.HasValue)
+        {
+            consulta = consulta.Where(p =>
+                p.proveedor_id == proveedorId.Value);
+        }
+
+        // Filtro por estado
+        if (activo.HasValue)
+        {
+            consulta = consulta.Where(p =>
+                p.activo == activo.Value);
+        }
+
+        // Filtro por precio mínimo
+        if (precioMin.HasValue)
+        {
+            consulta = consulta.Where(p =>
+                p.precio >= precioMin.Value);
+        }
+
+        // Filtro por precio máximo
+        if (precioMax.HasValue)
+        {
+            consulta = consulta.Where(p =>
+                p.precio <= precioMax.Value);
+        }
+
+        // Contar resultados después de aplicar los filtros
+        var totalRegistros = await consulta.CountAsync();
+
+        // Validar ordenamiento
+        var orden = ordenarPor.Trim().ToLower();
+        var sentido = direccion.Trim().ToLower();
+
+        var camposPermitidos = new[]
+        {
+            "id", "nombre", "precio",
+            "existencia", "sku", "creadoen"
+        };
+
+        if (!camposPermitidos.Contains(orden))
+        {
+            return BadRequest(new
+            {
+                mensaje = "Campo de ordenamiento no válido."
+            });
+        }
+
+        if (sentido != "asc" && sentido != "desc")
+        {
+            return BadRequest(new
+            {
+                mensaje = "La dirección debe ser 'asc' o 'desc'."
+            });
+        }
+
+        // Ordenamiento directamente sobre las entidades
+        var consultaOrdenada = (orden, sentido) switch
+        {
+            ("nombre", "asc") => consulta.OrderBy(p => p.nombre),
+            ("nombre", "desc") => consulta.OrderByDescending(p => p.nombre),
+
+            ("precio", "asc") => consulta.OrderBy(p => p.precio),
+            ("precio", "desc") => consulta.OrderByDescending(p => p.precio),
+
+            ("existencia", "asc") => consulta.OrderBy(p => p.existencia),
+            ("existencia", "desc") => consulta.OrderByDescending(p => p.existencia),
+
+            ("sku", "asc") => consulta.OrderBy(p => p.sku),
+            ("sku", "desc") => consulta.OrderByDescending(p => p.sku),
+
+            ("creadoen", "asc") => consulta.OrderBy(p => p.creado_en),
+            ("creadoen", "desc") => consulta.OrderByDescending(p => p.creado_en),
+
+            ("id", "desc") => consulta.OrderByDescending(p => p.id),
+            _ => consulta.OrderBy(p => p.id)
+        };
+
+        // Aplicar paginación y después convertir a DTO
+        var productos = await consultaOrdenada
+            .Skip((pagina - 1) * registrosPorPagina)
+            .Take(registrosPorPagina)
+            .Select(p => new ProductoResponseDto
+            {
+                Id = p.id,
+                Sku = p.sku,
+                Nombre = p.nombre,
+                Descripcion = p.descripcion,
+                Precio = p.precio,
+                Existencia = p.existencia,
+                StockMinimo = p.stock_minimo,
+                Activo = p.activo,
+                CreadoEn = p.creado_en,
+                ActualizadoEn = p.actualizado_en,
+
+                Categoria = new()
+                {
+                    Id = p.categoria.id,
+                    Nombre = p.categoria.nombre
+                },
+
+                Proveedor = p.proveedor == null
+                    ? null
+                    : new()
+                    {
+                        Id = p.proveedor.id,
+                        Nombre = p.proveedor.nombre
+                    }
+            })
+            .ToListAsync();
+
+        // Respuesta paginada
+        return Ok(new
+        {
+            pagina,
+            registrosPorPagina,
+            totalRegistros,
+            totalPaginas = (int)Math.Ceiling(
+                totalRegistros / (double)registrosPorPagina),
+            datos = productos
+        });
+    }
+
+// GET: api/productos/stock-bajo
+// Consulta productos activos cuya existencia es menor o igual al stock mínimo
+
+    [HttpGet("stock-bajo")]
+    public async Task<IActionResult> ObtenerProductosStockBajo()
+    {
+    // Consultar productos activos cuya existencia es menor o igual al stock mínimo
+        var productos = await ConsultarProductos()
+            .Where(p => p.Activo == true && p.Existencia <= p.StockMinimo)
+            .ToListAsync();
 
         return Ok(productos);
     }
